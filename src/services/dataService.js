@@ -2,7 +2,7 @@ import { STORAGE_KEY, STORAGE_VERSION } from '../utils/constants';
 
 // Charge les données initiales via Fetch API (async/await)
 export const fetchInitialData = async () => {
-  const response = await fetch('/data/initialData.json');
+  const response = await fetch(`${import.meta.env.BASE_URL}data/initialData.json`);
   if (!response.ok) {
     throw new Error(`Impossible de charger les données (HTTP ${response.status})`);
   }
