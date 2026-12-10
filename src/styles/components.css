@@ -1,0 +1,17 @@
+/* ===== Tchad Express — Styles complémentaires de composants ===== */
+/* Les styles principaux sont dans global.css et variables.css. */
+
+/* Animation subtile d'apparition des cartes */
+.card, .stat-card {
+  animation: cardIn 0.3s ease both;
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Scrollbar discrète */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
