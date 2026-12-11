@@ -168,3 +168,54 @@
   .schedule-grid__cell--empty { display: none; }
   .horaires-grid { grid-template-columns: 1fr; }
 }
+
+/* ===== Rapport journalier (page Rapports) ===== */
+.daily-report__header { align-items: center; }
+.daily-report__controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.daily-report__select { min-width: 160px; }
+.daily-report__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.daily-report__stat {
+  background: #f8fafc;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.daily-report__stat span { font-size: 11.5px; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.3px; }
+.daily-report__stat strong { font-size: 18px; color: var(--color-primary); }
+.daily-report__stat small { font-size: 11px; color: var(--color-text-muted); }
+.daily-report__dep {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.daily-report__dep-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+  background: #f8fafc;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+.daily-report__dep-head > div { display: flex; flex-direction: column; gap: 2px; }
+.daily-report__dep-head strong { font-size: 13.5px; color: var(--color-primary); }
+.daily-report__dep-head span { font-size: 11.5px; color: var(--color-text-muted); }
+.daily-report__none { padding: 10px 14px; font-size: 12.5px; color: var(--color-text-muted); margin: 0; }
+.daily-report__dep .table-wrapper { padding: 0 8px; }
+
+/* Impression : seul le rapport journalier est imprimé */
+@media print {
+  .reports-page > *:not(.daily-report) { display: none !important; }
+  .reports-page { gap: 0; }
+  .daily-report {
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+  .daily-report__dep { break-inside: avoid; }
+}
