@@ -76,27 +76,30 @@
 }
 .horaires-card__time strong { font-size: 22px; letter-spacing: 0.5px; }
 .horaires-card__time span { font-size: 11.5px; opacity: 0.85; margin-top: 4px; }
-.horaires-card__body { flex: 1; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.horaires-card__route { display: flex; flex-direction: column; }
-.horaires-card__route strong { font-size: 14.5px; color: var(--color-text); }
-.horaires-card__route span { font-size: 11.5px; color: var(--color-text-muted); }
-.horaires-card__vehicle {
-  display: flex; align-items: center; gap: 10px;
-  background: #f8fafc; border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm); padding: 8px 10px;
+.horaires-card__body { flex: 1; padding: 10px 14px; display: flex; flex-direction: column; min-width: 0; }
+.horaires-dep {
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f3f7;
 }
-.horaires-card__veh-icon { font-size: 20px; }
-.horaires-card__vehicle div { display: flex; flex-direction: column; min-width: 0; }
-.horaires-card__vehicle strong { font-size: 12.5px; }
-.horaires-card__vehicle span { font-size: 11px; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.horaires-card__seats {
-  align-self: flex-start;
-  font-size: 11.5px; font-weight: 700;
+.horaires-dep:last-child { border-bottom: none; padding-bottom: 2px; }
+.horaires-dep:first-child { padding-top: 2px; }
+.horaires-dep__route { display: flex; flex-direction: column; }
+.horaires-dep__route strong { font-size: 13.5px; color: var(--color-text); }
+.horaires-dep__route span { font-size: 11px; color: var(--color-text-muted); }
+.horaires-dep__meta {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin-top: 5px;
+}
+.horaires-dep__veh { font-size: 11.5px; color: var(--color-text-muted); }
+.horaires-dep__veh em { font-style: normal; opacity: 0.8; }
+.horaires-dep__seats {
+  font-size: 11px; font-weight: 700;
   color: #047857;
-  background: var(--color-success-bg, #d1fae5);
+  background: var(--color-success-bg);
   border-radius: 999px; padding: 3px 10px;
+  white-space: nowrap;
 }
-.horaires-card__seats--full { color: #b91c1c; background: #fee2e2; }
+.horaires-dep__seats--full { color: #b91c1c; background: #fee2e2; }
 
 /* ===== Grille d'horaires (admin) ===== */
 .page-toolbar__sub { color: var(--color-text-muted); font-size: 13px; margin: -10px 0 0; }

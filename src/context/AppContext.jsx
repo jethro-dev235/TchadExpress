@@ -34,7 +34,13 @@ const parseDurationMinutes = (duration) => {
   return total;
 };
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+// Date locale YYYY-MM-DD (toISOString() renverrait la date UTC, décalée d'un jour le matin)
+const todayISO = () => {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+};
 
 // Un seul créneau par couple (trajet, heure) — supprime les doublons
 const dedupeSchedules = (list) => {

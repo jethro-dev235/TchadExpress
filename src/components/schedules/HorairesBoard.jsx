@@ -5,22 +5,39 @@ import EmptyState from '../common/EmptyState';
 import LoadingSpinner from '../common/LoadingSpinner';
 import { getAvailableSeatsCount } from '../../utils/calculations';
 import { formatDate, formatFCFA } from '../../utils/validators';
+import { SCHEDULE_TIMES } from '../../utils/constants';
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+// Date locale YYYY-MM-DD
+const todayISO = () => {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+};
 
-// Contenu partagé : départs du jour (heure, trajet, véhicule, places libres)
+// Contenu partagé : départs du jour, uniquement sur les 6 créneaux fixes,
+// regroupés par créneau (une entrée par horaire, les trajets listés dedans)
 export default function HorairesBoard() {
   const { departures, routes, vehicles, reservations, loading } = useApp();
 
   const today = useMemo(() => todayISO(), []);
 
-  const todayDepartures = useMemo(() => {
-    return departures
+  const slots = useMemo(() => {
+    const seen = new Set();
+    const byTime = new Map();
+
+    departures
       .filter((d) => d.departureDate === today && d.status === 'programmé')
-      .map((d) => {
+      .filter((d) => SCHEDULE_TIMES.includes(d.departureTime))
+      .forEach((d) => {
+        // Un seul départ par trajet/créneau
+        const key = `${d.routeId}|${d.departureTime}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+
         const route = routes.find((r) => r.id === d.routeId);
         const vehicle = vehicles.find((v) => v.id === d.vehicleId);
-        return {
+        const item = {
           ...d,
           routeLabel: route ? `${route.departureCity} → ${route.arrivalCity}` : '—',
           distance: route?.distance,
@@ -30,9 +47,18 @@ export default function HorairesBoard() {
           free: getAvailableSeatsCount(d, vehicle, reservations),
           capacity: vehicle?.capacity || 0,
         };
-      })
-      .sort((a, b) => a.departureTime.localeCompare(b.departureTime));
+        if (!byTime.has(d.departureTime)) byTime.set(d.departureTime, []);
+        byTime.get(d.departureTime).push(item);
+      });
+
+    // Tri par ordre officiel des créneaux, départs du créneau triés par trajet
+    return SCHEDULE_TIMES.filter((t) => byTime.has(t)).map((time) => ({
+      time,
+      departures: byTime.get(time).sort((a, b) => a.routeLabel.localeCompare(b.routeLabel)),
+    }));
   }, [departures, routes, vehicles, reservations, today]);
+
+  const totalDepartures = slots.reduce((n, s) => n + s.departures.length, 0);
 
   if (loading) return <LoadingSpinner message="Chargement des horaires..." />;
 
@@ -42,39 +68,39 @@ export default function HorairesBoard() {
         <div>
           <h2><Clock size={20} /> Départs du {formatDate(today)}</h2>
           <p className="horaires-board__sub">
-            {todayDepartures.length} départ(s) programmé(s) aujourd'hui — places actualisées en temps réel
+            {totalDepartures} départ(s) sur les {SCHEDULE_TIMES.length} créneaux fixes — places actualisées en temps réel
           </p>
         </div>
       </div>
 
-      {todayDepartures.length === 0 ? (
+      {slots.length === 0 ? (
         <EmptyState
-          title="Aucun départ aujourd'hui"
-          message="Les départs quotidiens sont générés automatiquement depuis la grille d'horaires. Revenez demain !"
+          title="Aucun départ programmé"
+          message="Les départs quotidiens sont générés automatiquement depuis la grille d'horaires. Revenez plus tard !"
         />
       ) : (
         <div className="horaires-grid">
-          {todayDepartures.map((d) => (
-            <article key={d.id} className="horaires-card">
+          {slots.map((slot) => (
+            <article key={slot.time} className="horaires-card">
               <div className="horaires-card__time">
-                <strong>{d.departureTime}</strong>
-                <span>{formatFCFA(d.price)}</span>
+                <strong>{slot.time}</strong>
+                <span>{slot.departures.length} départ{slot.departures.length > 1 ? 's' : ''}</span>
               </div>
               <div className="horaires-card__body">
-                <div className="horaires-card__route">
-                  <strong>{d.routeLabel}</strong>
-                  {d.distance && <span>{d.distance} km · ~{d.duration}</span>}
-                </div>
-                <div className="horaires-card__vehicle">
-                  <span className="horaires-card__veh-icon">🚌</span>
-                  <div>
-                    <strong>{d.vehicleLabel}</strong>
-                    <span>{d.registration} — {d.free}/{d.capacity} places libres</span>
+                {slot.departures.map((d) => (
+                  <div key={d.id} className="horaires-dep">
+                    <div className="horaires-dep__route">
+                      <strong>{d.routeLabel}</strong>
+                      {d.distance && <span>{d.distance} km · ~{d.duration}</span>}
+                    </div>
+                    <div className="horaires-dep__meta">
+                      <span className="horaires-dep__veh">🚌 {d.vehicleLabel} <em>({d.registration})</em></span>
+                      <span className={`horaires-dep__seats ${d.free === 0 ? 'horaires-dep__seats--full' : ''}`}>
+                        {d.free === 0 ? 'Complet' : `${d.free}/${d.capacity} places — ${formatFCFA(d.price)}`}
+                      </span>
+                    </div>
                   </div>
-                </div>
-                <div className={`horaires-card__seats ${d.free === 0 ? 'horaires-card__seats--full' : ''}`}>
-                  {d.free === 0 ? 'Complet' : `${d.free} place${d.free > 1 ? 's' : ''} disponible${d.free > 1 ? 's' : ''}`}
-                </div>
+                ))}
               </div>
             </article>
           ))}

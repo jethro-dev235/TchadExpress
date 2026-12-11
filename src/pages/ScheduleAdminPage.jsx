@@ -83,8 +83,10 @@ export default function ScheduleAdminPage() {
                     return <span key={route.id} className="schedule-grid__cell schedule-grid__cell--empty">—</span>;
                   }
                   const vehicle = vehicles.find((v) => v.id === slot.vehicleId);
+                  const now = new Date();
+                  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
                   const todaysDeparture = departures.find(
-                    (d) => d.routeId === route.id && d.departureDate === new Date().toISOString().slice(0, 10) && d.departureTime === row.time
+                    (d) => d.routeId === route.id && d.departureDate === today && d.departureTime === row.time
                   );
                   return (
                     <div key={slot.id} className={`schedule-grid__cell ${slot.active ? '' : 'schedule-grid__cell--off'}`}>

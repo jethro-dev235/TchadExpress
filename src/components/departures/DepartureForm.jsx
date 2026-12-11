@@ -41,7 +41,8 @@ export default function DepartureForm({ open, onClose, departure = null }) {
     setForm((f) => ({ ...f, routeId, price: departure ? f.price : (route ? route.basePrice : '') }));
   };
 
-  const minDate = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const minDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
   const validate = () => {
     const errs = {};
