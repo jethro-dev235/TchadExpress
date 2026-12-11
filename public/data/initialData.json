@@ -70,5 +70,6 @@
     { "id": "tkt-12", "reservationId": "res-12", "ticketNumber": "CE-2026-000012", "issueDate": "2026-12-08" },
     { "id": "tkt-13", "reservationId": "res-13", "ticketNumber": "CE-2026-000013", "issueDate": "2026-12-09" },
     { "id": "tkt-14", "reservationId": "res-15", "ticketNumber": "CE-2026-000014", "issueDate": "2026-12-09" }
-  ]
+  ],
+  "schedules": []
 }

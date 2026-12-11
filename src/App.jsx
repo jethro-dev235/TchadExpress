@@ -13,6 +13,9 @@ import ReportsPage from './pages/ReportsPage';
 import AuditPage from './pages/AuditPage';
 import AccessDeniedPage from './pages/AccessDeniedPage';
 import LoginPage from './pages/LoginPage';
+import HorairesPage from './pages/HorairesPage';
+import PublicSchedulesPage from './pages/PublicSchedulesPage';
+import ScheduleAdminPage from './pages/ScheduleAdminPage';
 
 function AppRoutes() {
   const { user, booting, isAdmin } = useAuth();
@@ -22,10 +25,11 @@ function AppRoutes() {
     return <LoadingSpinner message="Initialisation de Tchad Express..." />;
   }
 
-  // Non connecté : seule la page de connexion est accessible
+  // Non connecté : page de connexion + horaires publics
   if (!user) {
     return (
       <Routes>
+        <Route path="/horaires" element={<PublicSchedulesPage />} />
         <Route path="*" element={<LoginPage />} />
       </Routes>
     );
@@ -54,6 +58,8 @@ function AppRoutes() {
         <Route path="/routes" element={adminOnly(<RoutesPage />)} />
         <Route path="/vehicles" element={adminOnly(<VehiclesPage />)} />
         <Route path="/departures" element={adminOnly(<DeparturesPage />)} />
+        <Route path="/horaires" element={<HorairesPage />} />
+        <Route path="/schedule" element={adminOnly(<ScheduleAdminPage />)} />
         <Route path="/reservations" element={<ReservationsPage />} />
         <Route path="/tickets" element={<TicketsPage />} />
         <Route path="/reports" element={adminOnly(<ReportsPage />)} />

@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
+import { SCHEDULE_TIMES } from '../utils/constants';
 import { fetchInitialData, loadSavedData, saveData } from '../services/dataService';
 import { useAuth } from './AuthContext';
 import { Reservation } from '../models/Reservation';
@@ -44,6 +45,7 @@ export function AppProvider({ children }) {
   const [departures, setDepartures] = useState([]);
   const [reservations, setReservations] = useState([]);
   const [tickets, setTickets] = useState([]);
+  const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [toasts, setToasts] = useState([]);
@@ -72,6 +74,7 @@ export function AppProvider({ children }) {
             setDepartures(saved.departures);
             setReservations(saved.reservations);
             setTickets(saved.tickets);
+            setSchedules(saved.schedules || []);
           }
           return;
         }
@@ -82,6 +85,7 @@ export function AppProvider({ children }) {
           setDepartures(initial.departures || []);
           setReservations(initial.reservations || []);
           setTickets(initial.tickets || []);
+          setSchedules(initial.schedules || []);
         }
       } catch (err) {
         if (!cancelled) setLoadError(err.message || 'Erreur de chargement');
@@ -95,8 +99,8 @@ export function AppProvider({ children }) {
   // ---------- Persistance ----------
   useEffect(() => {
     if (loading) return;
-    saveData({ vehicles, routes, departures, reservations, tickets });
-  }, [vehicles, routes, departures, reservations, tickets, loading]);
+    saveData({ vehicles, routes, departures, reservations, tickets, schedules });
+  }, [vehicles, routes, departures, reservations, tickets, schedules, loading]);
 
   // ---------- Helpers internes ----------
   const findRoute = useCallback((id) => routes.find((r) => r.id === id), [routes]);
@@ -189,6 +193,7 @@ export function AppProvider({ children }) {
       return false;
     }
     setRoutes((prev) => prev.filter((r) => r.id !== id));
+    setSchedules((prev) => prev.filter((s) => s.routeId !== id));
     notify('Trajet supprimé.');
     logAction('trajet.supprimé', id);
     return true;
@@ -484,6 +489,126 @@ export function AppProvider({ children }) {
     return true;
   }, [reservations, notify, logAction, findDeparture]);
 
+  // ---------- Grille d'horaires & génération quotidienne ----------
+  const updateScheduleSlot = useCallback((id, patch) => {
+    setSchedules((prev) => {
+      const slot = prev.find((s) => s.id === id);
+      if (!slot) return prev;
+      const route = findRoute(slot.routeId);
+      logAction('horaire.modifié', `${route ? `${route.departureCity} → ${route.arrivalCity}` : slot.routeId} — ${slot.time}`);
+      return prev.map((s) => (s.id === id ? { ...s, ...patch } : s));
+    });
+    notify('Créneau d\'horaire mis à jour.');
+  }, [findRoute, logAction, notify]);
+
+  const removeScheduleSlot = useCallback((id) => {
+    setSchedules((prev) => prev.filter((s) => s.id !== id));
+    logAction('horaire.supprimé', id);
+    notify('Créneau supprimé de la grille.');
+  }, [logAction, notify]);
+
+  // Crée la grille par défaut : tous les trajets actifs × les horaires fixes
+  const initDefaultSchedules = useCallback(() => {
+    const slots = [];
+    routes.filter((r) => r.status === 'actif').forEach((route) => {
+      SCHEDULE_TIMES.forEach((time) => {
+        slots.push({
+          id: generateId('sch'),
+          routeId: route.id,
+          time,
+          vehicleId: null, // automatique à la génération
+          active: true,
+        });
+      });
+    });
+    setSchedules((prev) => {
+      const existing = new Set(prev.map((s) => `${s.routeId}|${s.time}`));
+      const fresh = slots.filter((s) => !existing.has(`${s.routeId}|${s.time}`));
+      return [...prev, ...fresh];
+    });
+    logAction('horaires.grille_initialisée', `${slots.length} créneau(x) proposé(s)`);
+    notify('Grille d\'horaires initialisée.');
+  }, [routes, logAction, notify]);
+
+  // Génère les départs du jour à partir de la grille active.
+  // Règles respectées : jamais dans le passé, jamais de chevauchement véhicule.
+  const generateDailyDepartures = useCallback((slotsOverride = null) => {
+    const activeSlots = slotsOverride || schedules;
+    const today = todayISO();
+    const now = Date.now();
+    const created = [];
+
+    activeSlots.filter((s) => s.active).forEach((slot) => {
+      const route = routes.find((r) => r.id === slot.routeId);
+      if (!route || route.status !== 'actif') return;
+
+      const slotTs = toTimestamp(today, slot.time);
+      if (!slotTs || slotTs <= now) return; // horaire déjà passé aujourd'hui
+
+      const alreadyExists = departures.some(
+        (d) => d.routeId === slot.routeId && d.departureDate === today && d.departureTime === slot.time
+      );
+      if (alreadyExists) return; // dédoublonnage : un départ par trajet/heure/jour
+
+      // Véhicule : celui assigné au créneau, sinon le premier disponible sans conflit
+      let vehicleId = slot.vehicleId;
+      const assigned = vehicleId ? vehicles.find((v) => v.id === vehicleId) : null;
+      if (!assigned || assigned.status === 'maintenance' || checkVehicleConflict(vehicleId, route.id, today, slot.time)) {
+        const fallback = vehicles.find(
+          (v) => v.status !== 'maintenance' && !checkVehicleConflict(v.id, route.id, today, slot.time)
+        );
+        if (!fallback) return; // aucun véhicule compatible → créneau ignoré
+        vehicleId = fallback.id;
+      }
+
+      created.push({
+        id: generateId('dep'),
+        routeId: route.id,
+        vehicleId,
+        departureDate: today,
+        departureTime: slot.time,
+        price: route.basePrice,
+        status: 'programmé',
+        generated: true,
+      });
+    });
+
+    if (created.length > 0) {
+      setDepartures((prev) => [...prev, ...created]);
+      logAction('horaires.générés', `${created.length} départ(s) automatique(s) pour le ${today}`);
+    }
+    return created.length;
+  }, [schedules, routes, vehicles, departures, checkVehicleConflict, logAction]);
+
+  // Génération une fois par chargement de l'app (et donc chaque jour d'utilisation).
+  // Si la grille est vide, elle est initialisée automatiquement (6 horaires × trajets actifs).
+  const didGenerateRef = useRef(false);
+  useEffect(() => {
+    if (loading || didGenerateRef.current) return;
+    didGenerateRef.current = true;
+
+    let activeSlots = schedules;
+    if (activeSlots.length === 0 && routes.length > 0) {
+      activeSlots = [];
+      routes.filter((r) => r.status === 'actif').forEach((route) => {
+        SCHEDULE_TIMES.forEach((time) => {
+          activeSlots.push({
+            id: generateId('sch'),
+            routeId: route.id,
+            time,
+            vehicleId: null,
+            active: true,
+          });
+        });
+      });
+      if (activeSlots.length > 0) {
+        setSchedules(activeSlots);
+        logAction('horaires.grille_initialisée', `${activeSlots.length} créneau(x) automatique(s)`);
+      }
+    }
+    generateDailyDepartures(activeSlots);
+  }, [loading, schedules, routes, generateDailyDepartures, logAction]);
+
   // ---------- Import / export de sauvegarde ----------
   // Remplace toutes les collections par celles d'une sauvegarde validée
   const importData = useCallback((payload) => {
@@ -498,6 +623,7 @@ export function AppProvider({ children }) {
       setDepartures(data.departures);
       setReservations(data.reservations);
       setTickets(data.tickets);
+      setSchedules(Array.isArray(data.schedules) ? data.schedules : []);
       notify('Sauvegarde importée — toutes les données ont été remplacées.');
       logAction('sauvegarde.importée_données', 'Remplacement complet des collections');
       return true;
@@ -525,6 +651,7 @@ export function AppProvider({ children }) {
       departures,
       reservations,
       tickets,
+      schedules,
       loading,
       loadError,
       toasts,
@@ -546,15 +673,21 @@ export function AppProvider({ children }) {
       addReservation,
       cancelReservation,
       importData,
+      updateScheduleSlot,
+      removeScheduleSlot,
+      initDefaultSchedules,
+      generateDailyDepartures,
       getTicketForReservation,
     }),
     [
-      vehicles, routes, departures, reservations, tickets, loading, loadError, toasts,
+      vehicles, routes, departures, reservations, tickets, schedules, loading, loadError, toasts,
       notify, dismissToast, findRoute, findVehicle, findDeparture,
       addRoute, updateRoute, deleteRoute, toggleRouteStatus,
       addVehicle, updateVehicle, deleteVehicle,
       addDeparture, updateDeparture, cancelDeparture,
-      addReservation, cancelReservation, importData, getTicketForReservation,
+      addReservation, cancelReservation, importData,
+      updateScheduleSlot, removeScheduleSlot, initDefaultSchedules, generateDailyDepartures,
+      getTicketForReservation,
     ]
   );
 

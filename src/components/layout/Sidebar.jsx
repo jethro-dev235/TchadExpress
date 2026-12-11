@@ -1,13 +1,13 @@
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Route, Bus, CalendarClock, Armchair, Ticket, BarChart3,
-  ScrollText,
+  ScrollText, Clock, CalendarRange,
 } from 'lucide-react';
 import { APP_NAME, NAV_ITEMS } from '../../utils/constants';
 import { useAuth } from '../../context/AuthContext';
 
 const ICONS = {
-  LayoutDashboard, Route, Bus, CalendarClock, Armchair, Ticket, BarChart3, ScrollText,
+  LayoutDashboard, Route, Bus, CalendarClock, Armchair, Ticket, BarChart3, ScrollText, Clock, CalendarRange,
 };
 
 export default function Sidebar({ open, onClose }) {

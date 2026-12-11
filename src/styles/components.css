@@ -15,3 +15,153 @@
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* ===== Page publique Horaires ===== */
+.public-page {
+  min-height: 100vh;
+  background: linear-gradient(160deg, #f1f5f9 0%, #e2e8f0 100%);
+  display: flex; flex-direction: column;
+}
+.public-page__header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  padding: 14px 28px;
+  position: sticky; top: 0; z-index: 50;
+}
+.public-page__brand { display: flex; align-items: center; gap: 12px; }
+.public-page__brand strong { display: block; font-size: 16px; color: var(--color-primary); }
+.public-page__brand small { font-size: 11.5px; color: var(--color-text-muted); }
+.public-page__login { text-decoration: none; }
+.public-page__content {
+  flex: 1;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+}
+
+/* ===== Tableau des horaires ===== */
+.horaires-board__header h2 {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 20px; color: var(--color-primary); margin: 0 0 4px;
+}
+.horaires-board__sub { color: var(--color-text-muted); font-size: 13px; margin: 0; }
+.horaires-board__footer {
+  display: flex; align-items: center; gap: 6px;
+  color: var(--color-text-muted); font-size: 12px; margin-top: 18px;
+}
+.horaires-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.horaires-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.horaires-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.horaires-card__time {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 92px; padding: 18px 12px;
+  background: var(--color-primary);
+  color: #fff;
+}
+.horaires-card__time strong { font-size: 22px; letter-spacing: 0.5px; }
+.horaires-card__time span { font-size: 11.5px; opacity: 0.85; margin-top: 4px; }
+.horaires-card__body { flex: 1; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.horaires-card__route { display: flex; flex-direction: column; }
+.horaires-card__route strong { font-size: 14.5px; color: var(--color-text); }
+.horaires-card__route span { font-size: 11.5px; color: var(--color-text-muted); }
+.horaires-card__vehicle {
+  display: flex; align-items: center; gap: 10px;
+  background: #f8fafc; border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm); padding: 8px 10px;
+}
+.horaires-card__veh-icon { font-size: 20px; }
+.horaires-card__vehicle div { display: flex; flex-direction: column; min-width: 0; }
+.horaires-card__vehicle strong { font-size: 12.5px; }
+.horaires-card__vehicle span { font-size: 11px; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.horaires-card__seats {
+  align-self: flex-start;
+  font-size: 11.5px; font-weight: 700;
+  color: #047857;
+  background: var(--color-success-bg, #d1fae5);
+  border-radius: 999px; padding: 3px 10px;
+}
+.horaires-card__seats--full { color: #b91c1c; background: #fee2e2; }
+
+/* ===== Grille d'horaires (admin) ===== */
+.page-toolbar__sub { color: var(--color-text-muted); font-size: 13px; margin: -10px 0 0; }
+.page-toolbar__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.schedule-grid {
+  display: flex; flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.schedule-grid__header,
+.schedule-grid__row {
+  display: grid;
+  grid-template-columns: 90px repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0;
+}
+.schedule-grid__header {
+  background: #f8fafc;
+  border-bottom: 2px solid var(--color-border);
+}
+.schedule-grid__header > span {
+  padding: 12px 14px;
+  font-size: 12px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.4px; color: var(--color-text-muted);
+  border-right: 1px solid var(--color-border);
+}
+.schedule-grid__header > span:first-child { border-right: 1px solid var(--color-border); }
+.schedule-grid__route { text-align: center; }
+.schedule-grid__row { border-bottom: 1px solid #f1f3f7; }
+.schedule-grid__row:last-child { border-bottom: none; }
+.schedule-grid__time {
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 14px; color: var(--color-primary);
+  background: #f8fafc;
+  border-right: 1px solid var(--color-border);
+  padding: 10px;
+}
+.schedule-grid__cell {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 10px 12px;
+  border-right: 1px solid #f1f3f7;
+  min-width: 0;
+}
+.schedule-grid__cell:last-child { border-right: none; }
+.schedule-grid__cell--empty { align-items: center; justify-content: center; color: #cbd5e1; }
+.schedule-grid__cell--off { opacity: 0.55; background: #fafafa; }
+.schedule-grid__toggle {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11.5px; font-weight: 600; color: var(--color-text-muted);
+  cursor: pointer;
+}
+.schedule-grid__vehicle {
+  font-size: 12px; padding: 5px 8px; border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border); background: #fff;
+  width: 100%;
+}
+.schedule-grid__cell small { font-size: 10.5px; color: var(--color-text-muted); }
+.schedule-grid__generated { color: #047857 !important; font-weight: 700; }
+.schedule-grid__cell .icon-btn { align-self: flex-end; }
+
+@media (max-width: 700px) {
+  .schedule-grid__header, .schedule-grid__row {
+    grid-template-columns: 70px 1fr;
+  }
+  .schedule-grid__header .schedule-grid__route { display: none; }
+  .schedule-grid__cell--empty { display: none; }
+  .horaires-grid { grid-template-columns: 1fr; }
+}
