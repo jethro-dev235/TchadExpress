@@ -12,7 +12,7 @@ import LoadingSpinner from '../components/common/LoadingSpinner';
 import {
   getOccupiedSeatNumbers, getAvailableSeatsCount, matchesSearch,
 } from '../utils/calculations';
-import { formatFCFA, formatDate } from '../utils/validators';
+import { formatFCFA, formatDate, toTimestamp } from '../utils/validators';
 
 export default function ReservationsPage() {
   const { departures, routes, vehicles, reservations, tickets, loading, findDeparture, getTicketForReservation } = useApp();
@@ -21,9 +21,11 @@ export default function ReservationsPage() {
   const [search, setSearch] = useState('');
   const [cancelling, setCancelling] = useState(null);
 
-  // Départs réservable en priorité, puis les autres
+  // Départs réservable : uniquement les départs programmés et à venir
   const bookableDepartures = useMemo(() => {
+    const now = Date.now();
     return departures
+      .filter((d) => d.status === 'programmé' && toTimestamp(d.departureDate, d.departureTime) > now)
       .map((d) => {
         const route = routes.find((r) => r.id === d.routeId);
         const vehicle = vehicles.find((v) => v.id === d.vehicleId);
@@ -74,10 +76,9 @@ export default function ReservationsPage() {
             <select id="depSelect" className="input" value={selectedDepartureId} onChange={handleSelectDeparture}>
               <option value="">— Sélectionner un départ —</option>
               {bookableDepartures.map((d) => (
-                <option key={d.id} value={d.id} disabled={d.status !== 'programmé'}>
+                <option key={d.id} value={d.id}>
                   {d.label} — {formatDate(d.departureDate)} {d.departureTime}
                   {` — ${d.free}/${d.vehicle?.capacity ?? '?'} places libres`}
-                  {d.status !== 'programmé' ? ` (${d.status})` : ''}
                 </option>
               ))}
             </select>
