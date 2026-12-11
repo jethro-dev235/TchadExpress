@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Plus, Trash2, RefreshCw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import EmptyState from '../components/common/EmptyState';
+import { SCHEDULE_TIMES } from '../utils/constants';
 
 // Gestion de la grille d'horaires fixes (admin uniquement)
 export default function ScheduleAdminPage() {
@@ -10,15 +11,24 @@ export default function ScheduleAdminPage() {
   const activeRoutes = useMemo(() => routes.filter((r) => r.status === 'actif'), [routes]);
 
   const grouped = useMemo(() => {
-    // Grille : lignes = horaires fixes, colonnes = trajets actifs
-    const times = [...new Set(schedules.map((s) => s.time))].sort();
-    return times.map((time) => ({
+    // Grille : une ligne par horaire fixe (ordre officiel), un créneau max par trajet/heure
+    const deduped = [];
+    const seen = new Set();
+    schedules.forEach((s) => {
+      const key = `${s.routeId}|${s.time}`;
+      if (!seen.has(key) && SCHEDULE_TIMES.includes(s.time)) {
+        seen.add(key);
+        deduped.push(s);
+      }
+    });
+    return SCHEDULE_TIMES.filter((time) => deduped.some((s) => s.time === time)).map((time) => ({
       time,
-      slots: schedules.filter((s) => s.time === time),
+      slots: deduped.filter((s) => s.time === time),
     }));
   }, [schedules]);
 
-  const findSlot = (routeId, time) => schedules.find((s) => s.routeId === routeId && s.time === time);
+  const findSlot = (routeId, time) =>
+    schedules.find((s) => s.routeId === routeId && s.time === time);
 
   const handleGenerate = () => {
     const n = generateDailyDepartures();

@@ -36,6 +36,17 @@ const parseDurationMinutes = (duration) => {
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
+// Un seul créneau par couple (trajet, heure) — supprime les doublons
+const dedupeSchedules = (list) => {
+  const seen = new Set();
+  return (list || []).filter((s) => {
+    const key = `${s.routeId}|${s.time}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
 export function AppProvider({ children }) {
   // Journal d'audit : injecté par AuthProvider (doit envelopper AppProvider)
   const { logAction } = useAuth();
@@ -74,7 +85,7 @@ export function AppProvider({ children }) {
             setDepartures(saved.departures);
             setReservations(saved.reservations);
             setTickets(saved.tickets);
-            setSchedules(saved.schedules || []);
+            setSchedules(dedupeSchedules(saved.schedules || []));
           }
           return;
         }
@@ -85,7 +96,7 @@ export function AppProvider({ children }) {
           setDepartures(initial.departures || []);
           setReservations(initial.reservations || []);
           setTickets(initial.tickets || []);
-          setSchedules(initial.schedules || []);
+          setSchedules(dedupeSchedules(initial.schedules || []));
         }
       } catch (err) {
         if (!cancelled) setLoadError(err.message || 'Erreur de chargement');
@@ -537,10 +548,36 @@ export function AppProvider({ children }) {
     const today = todayISO();
     const now = Date.now();
     const created = [];
+    // Pool local = départs existants + départs créés dans cette fournée,
+    // pour garantir l'absence de chevauchement même entre créneaux générés ensemble.
+    const pool = [...departures];
+    const seenKeys = new Set();
+
+    const hasConflict = (vehicleId, routeId, date, time) => {
+      const candRoute = routes.find((r) => r.id === routeId);
+      if (!candRoute) return false;
+      const durCand = parseDurationMinutes(candRoute.estimatedDuration);
+      return pool.some((dep) => {
+        if (dep.vehicleId !== vehicleId) return false;
+        if (dep.status === 'annulé' || dep.status === 'terminé') return false;
+        const depRoute = routes.find((r) => r.id === dep.routeId);
+        if (!depRoute) return false;
+        return timeSlotsOverlap(
+          date, time, durCand,
+          dep.departureDate, dep.departureTime,
+          parseDurationMinutes(depRoute.estimatedDuration)
+        );
+      });
+    };
 
     activeSlots.filter((s) => s.active).forEach((slot) => {
       const route = routes.find((r) => r.id === slot.routeId);
       if (!route || route.status !== 'actif') return;
+
+      // Un seul créneau par trajet/heure
+      const slotKey = `${slot.routeId}|${slot.time}`;
+      if (seenKeys.has(slotKey)) return;
+      seenKeys.add(slotKey);
 
       const slotTs = toTimestamp(today, slot.time);
       if (!slotTs || slotTs <= now) return; // horaire déjà passé aujourd'hui
@@ -550,18 +587,18 @@ export function AppProvider({ children }) {
       );
       if (alreadyExists) return; // dédoublonnage : un départ par trajet/heure/jour
 
-      // Véhicule : celui assigné au créneau, sinon le premier disponible sans conflit
+      // Véhicule : celui assigné au créneau, sinon le premier sans conflit
       let vehicleId = slot.vehicleId;
       const assigned = vehicleId ? vehicles.find((v) => v.id === vehicleId) : null;
-      if (!assigned || assigned.status === 'maintenance' || checkVehicleConflict(vehicleId, route.id, today, slot.time)) {
+      if (!assigned || assigned.status === 'maintenance' || hasConflict(vehicleId, route.id, today, slot.time)) {
         const fallback = vehicles.find(
-          (v) => v.status !== 'maintenance' && !checkVehicleConflict(v.id, route.id, today, slot.time)
+          (v) => v.status !== 'maintenance' && !hasConflict(v.id, route.id, today, slot.time)
         );
         if (!fallback) return; // aucun véhicule compatible → créneau ignoré
         vehicleId = fallback.id;
       }
 
-      created.push({
+      const departure = {
         id: generateId('dep'),
         routeId: route.id,
         vehicleId,
@@ -570,7 +607,9 @@ export function AppProvider({ children }) {
         price: route.basePrice,
         status: 'programmé',
         generated: true,
-      });
+      };
+      created.push(departure);
+      pool.push(departure); // visible pour les créneaux suivants de la même fournée
     });
 
     if (created.length > 0) {
@@ -578,7 +617,7 @@ export function AppProvider({ children }) {
       logAction('horaires.générés', `${created.length} départ(s) automatique(s) pour le ${today}`);
     }
     return created.length;
-  }, [schedules, routes, vehicles, departures, checkVehicleConflict, logAction]);
+  }, [schedules, routes, vehicles, departures, logAction]);
 
   // Génération une fois par chargement de l'app (et donc chaque jour d'utilisation).
   // Si la grille est vide, elle est initialisée automatiquement (6 horaires × trajets actifs).
@@ -623,7 +662,7 @@ export function AppProvider({ children }) {
       setDepartures(data.departures);
       setReservations(data.reservations);
       setTickets(data.tickets);
-      setSchedules(Array.isArray(data.schedules) ? data.schedules : []);
+      setSchedules(dedupeSchedules(Array.isArray(data.schedules) ? data.schedules : []));
       notify('Sauvegarde importée — toutes les données ont été remplacées.');
       logAction('sauvegarde.importée_données', 'Remplacement complet des collections');
       return true;

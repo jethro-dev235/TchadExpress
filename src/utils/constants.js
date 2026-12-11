@@ -4,7 +4,7 @@ export const APP_NAME = 'Tchad Express';
 export const COMPANY_NAME = 'Tchad Express — Transport interurbain';
 
 export const STORAGE_KEY = 'tchadexpress_data';
-export const STORAGE_VERSION = 2;
+export const STORAGE_VERSION = 3;
 
 export const ROUTE_STATUS = {
   ACTIF: 'actif',
