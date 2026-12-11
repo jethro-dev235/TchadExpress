@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { isNotEmpty } from '../utils/validators';
-import busBg from '../assets/bus.svg';
+import loginBg from '../assets/login-bg.jpg';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -40,9 +40,9 @@ export default function LoginPage() {
     <div
       className="login-page"
       style={{
-        backgroundImage: `linear-gradient(120deg, rgba(11,37,69,0.88) 0%, rgba(11,37,69,0.72) 45%, rgba(11,37,69,0.55) 100%), url(${busBg})`,
+        backgroundImage: `linear-gradient(120deg, rgba(11,37,69,0.85) 0%, rgba(11,37,69,0.65) 50%, rgba(11,37,69,0.45) 100%), url(${loginBg})`,
         backgroundSize: 'cover',
-        backgroundPosition: 'center bottom',
+        backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
       }}
     >
