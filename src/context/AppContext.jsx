@@ -325,6 +325,9 @@ export function AppProvider({ children }) {
       }
       const price = data.price !== undefined && data.price !== '' ? Number(data.price) : route.basePrice;
       if (!isPositiveNumber(price)) throw new Error('Le tarif doit être strictement positif.');
+      if (price < route.basePrice) {
+        throw new Error(`Le tarif ne peut pas être inférieur au prix fixe du trajet (${route.basePrice} FCFA).`);
+      }
       if (checkVehicleConflict(vehicle.id, route.id, data.departureDate, data.departureTime)) {
         throw new Error('Ce véhicule a déjà un départ qui chevauche ce créneau.');
       }
@@ -364,6 +367,9 @@ export function AppProvider({ children }) {
       }
       const price = data.price !== undefined && data.price !== '' ? Number(data.price) : departure.price;
       if (!isPositiveNumber(price)) throw new Error('Le tarif doit être strictement positif.');
+      if (price < route.basePrice) {
+        throw new Error(`Le tarif ne peut pas être inférieur au prix fixe du trajet (${route.basePrice} FCFA).`);
+      }
       if (checkVehicleConflict(vehicle.id, route.id, date, time, id)) {
         throw new Error('Ce véhicule a déjà un départ qui chevauche ce créneau.');
       }

@@ -54,6 +54,9 @@ export default function DepartureForm({ open, onClose, departure = null }) {
       errs.departureTime = 'Le départ doit être dans le futur';
     }
     if (!isPositiveNumber(form.price)) errs.price = 'Tarif strictement positif';
+    else if (selectedRoute && Number(form.price) < selectedRoute.basePrice) {
+      errs.price = `Le tarif ne peut pas être inférieur au prix fixe du trajet (${formatFCFA(selectedRoute.basePrice)})`;
+    }
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -106,9 +109,10 @@ export default function DepartureForm({ open, onClose, departure = null }) {
               value={form.departureTime} onChange={set('departureTime')} />
           </FormField>
           <FormField label="Tarif du départ (FCFA)" name="price" error={errors.price} required
-            hint={selectedRoute ? `Tarif de base du trajet : ${formatFCFA(selectedRoute.basePrice)}` : ''}>
-            <input id="price" type="number" min="1" className={errors.price ? 'input input--error' : 'input'}
-              value={form.price} onChange={set('price')} placeholder="10000" />
+            hint={selectedRoute ? `Prix fixe du trajet : ${formatFCFA(selectedRoute.basePrice)} — montant supérieur accepté` : ''}>
+            <input id="price" type="number" min={selectedRoute ? selectedRoute.basePrice : 1}
+              className={errors.price ? 'input input--error' : 'input'}
+              value={form.price} onChange={set('price')} placeholder={selectedRoute ? String(selectedRoute.basePrice) : '10000'} />
           </FormField>
         </div>
 
